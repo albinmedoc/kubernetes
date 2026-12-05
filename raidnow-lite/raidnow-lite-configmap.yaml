@@ -12,7 +12,7 @@ data:
   PORT: "4173"
   RAIDNOW_MODE: live
   RAIDNOW_LIVE_WRITES: "true"
-  RAIDNOW_DIAGNOSTICS: "false"
+  RAIDNOW_DIAGNOSTICS: "true"
   RAIDNOW_POLL_INTERVAL_MS: "15000"
   PUBLIC_ORIGIN: "https://raid.pogo.albinmedoc.se"
   RAIDNOW_COOKIE_SECURE: "true"

@@ -17,6 +17,8 @@ spec:
       app.kubernetes.io/component: web
   template:
     metadata:
+      annotations:
+        raidnow-lite.albinmedoc.se/diagnostics-revision: "1"
       labels:
         app.kubernetes.io/name: raidnow-lite
         app.kubernetes.io/component: web
