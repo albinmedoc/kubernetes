@@ -24,7 +24,7 @@ spec:
       serviceAccountName: portainer-sa-clusteradmin
       containers:
       - name: portainer-agent
-        image: portainer/agent:2.45.4
+        image: portainer/agent:3.2.0
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
