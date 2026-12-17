@@ -1,23 +1,20 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: monitoring-grafana
+  name: loki
   namespace: argocd
 spec:
-  project: default
+  project: monitoring
   source:
     repoURL: https://github.com/albinmedoc/kubernetes
-    path: monitoring/grafana
+    path: monitoring/loki
     targetRevision: HEAD
     helm:
-      releaseName: kube-prometheus-stack
+      releaseName: loki
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
   syncPolicy:
-    automated:
-      prune: false
-      selfHeal: true
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true

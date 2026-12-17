@@ -1,27 +1,22 @@
 # Monitoring
 
-The three Argo CD Applications share the `monitoring` namespace.
+The three Argo CD Applications belong to the `monitoring` project and share the `monitoring` namespace.
 
 | Application | Chart | Resources |
 | --- | --- | --- |
-| `monitoring` | [Prometheus](prometheus/) | Prometheus, Alertmanager, exporters, and the stack's dashboard ConfigMaps |
-| `monitoring-grafana` | [Grafana](grafana/) | Grafana, its existing PVC, Authentik configuration, and data sources |
-| `monitoring-loki` | [Loki](loki/) | Loki and Alloy for Kubernetes pod logs |
+| `prometheus` | [Prometheus](prometheus/) | Prometheus, Alertmanager, exporters, and the stack's dashboard ConfigMaps |
+| `grafana` | [Grafana](grafana/) | Grafana, its existing PVC, Authentik configuration, and data sources |
+| `loki` | [Loki](loki/) | Loki and Alloy for Kubernetes pod logs |
 
-## Move an existing Grafana installation
+## Moving Argo CD Applications
 
-Argo CD currently tracks the existing Grafana resources under the `monitoring` Application. The new Application applies the same Kubernetes resource names in the same namespace and updates their Argo CD tracking annotation. Grafana continues to use the PVC `monitoring/kube-prometheus-stack-grafana` and its data.
-
-1. Publish a pause-only change to the existing `monitoring` Application that sets `spec.syncPolicy.automated.enabled: false`. Keep its existing source path and chart in that change. Confirm the pause has reached the live Application and any running sync has finished before publishing the directory split. Record the current Grafana Deployment and PVC UIDs for comparison.
-2. Publish the directory split. Confirm the live `monitoring` Application now points at `monitoring/prometheus`, auto-sync is still paused, and `monitoring-grafana` points at `monitoring/grafana`.
-3. Review the `monitoring-grafana` diff and run a regular manual sync with Prune and Force unchecked. Verify that its Deployment and PVC retain the recorded UIDs and the tracking annotation starts with `monitoring-grafana:`. Open Grafana and check a Prometheus dashboard. Once Loki has synced, check the Loki data source in Explore.
-4. Confirm the `monitoring` Application no longer lists Grafana's Deployment, Service, or PVC for pruning. Restore its automated sync and pruning. Enable automated sync for `monitoring-grafana` when ready.
+Keep the existing Helm release names when moving live resources between Argo CD Applications. Pause automatic sync on the old Applications and sync the replacements with pruning and force disabled. Verify that storage claims retain their UIDs and that the replacement Applications track the resources. Remove the old Application records with non-cascading deletion after the handoff.
 
 ## Kubernetes pod logs
 
 One Alloy replica streams pod logs across all Kubernetes namespaces through the Kubernetes API. Loki stores logs on a 20 GiB `truenas-iscsi` volume and retains them for seven days. The Loki gateway uses an internal ClusterIP service.
 
-Once Grafana and Loki have synced, select **Loki** in **Grafana → Explore** and run `{namespace="monitoring"}`. Narrow the query with the `pod` and `container` labels.
+Sync the `loki` Application manually to start collecting logs. Then select **Loki** in **Grafana → Explore** and run `{namespace="monitoring"}`. Narrow the query with the `pod` and `container` labels.
 
 ## Grafana OIDC
 

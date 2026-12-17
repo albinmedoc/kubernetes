@@ -1,26 +1,34 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: monitoring-loki
+  name: prometheus
   namespace: argocd
 spec:
-  project: default
+  project: monitoring
   source:
     repoURL: https://github.com/albinmedoc/kubernetes
-    path: monitoring/loki
+    path: monitoring/prometheus
     targetRevision: HEAD
     helm:
-      releaseName: monitoring-loki
+      releaseName: kube-prometheus-stack
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
   syncPolicy:
+    managedNamespaceMetadata:
+      labels:
+        app.kubernetes.io/name: monitoring
+        app.kubernetes.io/component: observability
+        pod-security.kubernetes.io/enforce: privileged
+        pod-security.kubernetes.io/audit: privileged
+        pod-security.kubernetes.io/warn: privileged
     automated:
       prune: true
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
     retry:
       limit: 5
       backoff:
