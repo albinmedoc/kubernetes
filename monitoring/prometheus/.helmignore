@@ -1,3 +1,2 @@
 *.example
-grafana-secrets.yaml
 plex-media-server-exporter-secrets.yaml

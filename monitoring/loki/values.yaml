@@ -1,0 +1,134 @@
+loki:
+  fullnameOverride: loki
+  deploymentMode: Monolithic
+  loki:
+    auth_enabled: false
+    commonConfig:
+      replication_factor: 1
+    schemaConfig:
+      configs:
+        - from: "2024-01-01"
+          store: tsdb
+          object_store: filesystem
+          schema: v13
+          index:
+            prefix: loki_index_
+            period: 24h
+    storage:
+      type: filesystem
+    limits_config:
+      retention_period: 168h
+      volume_enabled: true
+    compactor:
+      working_directory: /var/loki/compactor
+      retention_enabled: true
+      delete_request_store: filesystem
+  singleBinary:
+    replicas: 1
+    persistence:
+      storageClass: truenas-iscsi
+      size: 20Gi
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 2Gi
+  backend:
+    replicas: 0
+  read:
+    replicas: 0
+  write:
+    replicas: 0
+  memberlist:
+    service:
+      publishNotReadyAddresses: true
+  rbac:
+    namespaced: true
+  gateway:
+    metrics:
+      enabled: false
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 128Mi
+    podDisruptionBudget:
+      enabled: false
+  chunksCache:
+    enabled: false
+  resultsCache:
+    enabled: false
+  sidecar:
+    rules:
+      enabled: false
+  lokiCanary:
+    enabled: false
+  test:
+    enabled: false
+
+alloy:
+  fullnameOverride: alloy-pod-logs
+  crds:
+    create: false
+  controller:
+    type: deployment
+    replicas: 1
+    # Keep one cluster-wide reader during upgrades.
+    updateStrategy:
+      type: Recreate
+  rbac:
+    rules:
+      - apiGroups: [""]
+        resources: ["pods/log"]
+        verbs: ["get"]
+    clusterRules:
+      - apiGroups: [""]
+        resources: ["pods"]
+        verbs: ["get", "list", "watch"]
+  alloy:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    configMap:
+      content: |
+        discovery.kubernetes "pods" {
+          role = "pod"
+        }
+
+        discovery.relabel "pod_logs" {
+          targets = discovery.kubernetes.pods.targets
+
+          rule {
+            source_labels = ["__meta_kubernetes_namespace"]
+            target_label  = "namespace"
+          }
+
+          rule {
+            source_labels = ["__meta_kubernetes_pod_name"]
+            target_label  = "pod"
+          }
+
+          rule {
+            source_labels = ["__meta_kubernetes_pod_container_name"]
+            target_label  = "container"
+          }
+        }
+
+        loki.source.kubernetes "pods" {
+          targets    = discovery.relabel.pod_logs.output
+          forward_to = [loki.write.cluster.receiver]
+        }
+
+        loki.write "cluster" {
+          endpoint {
+            url = "http://loki-gateway.monitoring.svc/loki/api/v1/push"
+          }
+        }

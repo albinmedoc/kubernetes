@@ -1,0 +1,12 @@
+apiVersion: v2
+name: loki
+description: Argo CD wrapper for Loki and Alloy Kubernetes pod logging.
+type: application
+version: 0.1.0
+dependencies:
+  - name: loki
+    version: 21.6.5
+    repository: https://grafana-community.github.io/helm-charts
+  - name: alloy
+    version: 1.16.0
+    repository: https://grafana.github.io/helm-charts
