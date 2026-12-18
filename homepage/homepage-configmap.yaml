@@ -152,6 +152,7 @@ data:
               url: http://immich.immich-minnen.svc.cluster.local:2283
               key: {{HOMEPAGE_VAR_IMMICH_MINNEN_API_KEY}}
               version: 2 
+              fields: ["photos", "videos", "storage"]
         - Immich resor:
             icon: immich.svg
             href: http://resor.albinmedoc.se
@@ -162,6 +163,7 @@ data:
               url: http://immich.immich-resor.svc.cluster.local:2283
               key: {{HOMEPAGE_VAR_IMMICH_RESOR_API_KEY}}
               version: 2 
+              fields: ["photos", "videos", "storage"]
         - DB Gate:
             icon: sh-dbgate
             href: http://db.albinmedoc.se
