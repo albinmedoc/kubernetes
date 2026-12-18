@@ -38,8 +38,10 @@ data:
       insecure: true
 
     metrics:
-      prometheus:
-        entryPoint: traefik
+      otlp:
+        pushInterval: 30s
+        http:
+          endpoint: http://kube-prometheus-stack-prometheus.monitoring.svc:9090/api/v1/otlp/v1/metrics
 
     providers:
       kubernetescrd:

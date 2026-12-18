@@ -19,10 +19,6 @@ spec:
         app.kubernetes.io/name: traefik
         app.kubernetes.io/component: ingress-controller
         app.kubernetes.io/managed-by: kubectl
-      annotations:
-        prometheus.io/scrape: "true"
-        prometheus.io/port: "8080"
-        prometheus.io/path: "/metrics"
     spec:
       serviceAccountName: traefik-account
       containers:
@@ -67,6 +63,13 @@ spec:
                 - --ping
             initialDelaySeconds: 10
             periodSeconds: 5
+          env:
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.instance.id=$(POD_UID)
           envFrom:
             - secretRef:
                 name: traefik-secrets
