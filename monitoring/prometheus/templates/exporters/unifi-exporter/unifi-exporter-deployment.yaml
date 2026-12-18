@@ -25,8 +25,6 @@ spec:
           env:
             - name: UP_INFLUXDB_DISABLE
               value: "true"
-            - name: UP_PROMETHEUS_NAMESPACE
-              value: unifi
           envFrom:
             - secretRef:
                 name: unifi-exporter-secrets
