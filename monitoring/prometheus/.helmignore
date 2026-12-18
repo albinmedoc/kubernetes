@@ -1,3 +1,4 @@
 *.example
+adguard-exporter-secrets.yaml
 plex-media-server-exporter-secrets.yaml
 unifi-exporter-secrets.yaml
