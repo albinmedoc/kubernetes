@@ -18,6 +18,10 @@ One Alloy replica streams pod logs across all Kubernetes namespaces through the 
 
 Sync the `loki` Application manually to start collecting logs. Then select **Loki** in **Grafana → Explore** and run `{namespace="monitoring"}`. Narrow the query with the `pod` and `container` labels.
 
+## Docker logs from the LAN
+
+The `loki-gateway-lan` LoadBalancer at `192.168.86.3:80` exposes the Loki gateway over HTTP, with an allowed source range of `192.168.86.0/24`. It gives clients in that range access to the gateway API without credentials, including the read and write endpoints. Grafana and in-cluster Alloy use the `loki-gateway` ClusterIP service.
+
 ## Grafana OIDC
 
 Grafana is exposed at `https://grafana.albinmedoc.se` and uses Authentik through Grafana's native Generic OAuth support.
