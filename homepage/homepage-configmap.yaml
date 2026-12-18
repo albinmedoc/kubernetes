@@ -82,7 +82,7 @@ data:
               key: {{HOMEPAGE_VAR_ARGOCD_API_KEY}}
         - Authentik:
             icon: authentik.svg
-            href: http://authentik.albinmedoc.se
+            href: http://auth.albinmedoc.se
             description: Authentication Provider
             siteMonitor: http://authentik.authentik.svc.cluster.local:80
             widget:
