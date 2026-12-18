@@ -1,2 +1,3 @@
 *.example
 plex-media-server-exporter-secrets.yaml
+unifi-exporter-secrets.yaml

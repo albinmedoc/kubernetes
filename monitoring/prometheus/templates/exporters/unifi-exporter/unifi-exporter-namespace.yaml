@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: unifi-exporter
+  labels:
+    app.kubernetes.io/name: unifi-exporter
+    app.kubernetes.io/component: metrics-exporter

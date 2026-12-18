@@ -20,6 +20,8 @@ spec:
       namespace: plex-media-server-exporter
     - server: https://kubernetes.default.svc
       namespace: pve-exporter
+    - server: https://kubernetes.default.svc
+      namespace: unifi-exporter
   clusterResourceWhitelist:
     - group: ""
       kind: Namespace
