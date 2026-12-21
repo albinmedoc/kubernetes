@@ -98,7 +98,7 @@ spec:
       rules:
         - alert: PlexVMDown
           expr: (pve_up{id="qemu/200"} == 0) * on(id) group_left(name) pve_guest_info{id="qemu/200"}
-          for: 5m
+          for: 2m
           labels:
             severity: critical
             host: plex
@@ -127,7 +127,8 @@ spec:
             description: A direct HTTP probe of the Plex identity endpoint has failed for more than three minutes.
 
         - alert: PlexIdentityProbeMissing
-          expr: absent_over_time(probe_success{target="plex-identity"}[10m])
+          expr: absent(probe_success{target="plex-identity"})
+          for: 10m
           labels:
             severity: warning
             notification: telegram
@@ -170,7 +171,7 @@ spec:
     - name: homelab-storage
       rules:
         - alert: ProxmoxStorageHighUsage
-          expr: (pve_disk_usage_bytes{id=~"storage/.+"} / pve_disk_size_bytes{id=~"storage/.+"}) > 0.80 and (pve_disk_usage_bytes{id=~"storage/.+"} / pve_disk_size_bytes{id=~"storage/.+"}) <= 0.90
+          expr: (pve_disk_usage_bytes{id=~"storage/.+"} / pve_disk_size_bytes{id=~"storage/.+"}) > 0.80
           for: 30m
           labels:
             severity: warning
@@ -190,7 +191,7 @@ spec:
             description: Current growth predicts that Proxmox storage {{ "{{ $labels.id }}" }} will be full within 24 hours.
 
         - alert: HostFilesystemHighUsage
-          expr: glances_filesystem_usage_percent{mountpoint=~"/|/rootfs"} > 80 and glances_filesystem_usage_percent{mountpoint=~"/|/rootfs"} <= 90
+          expr: glances_filesystem_usage_percent{mountpoint=~"/|/rootfs"} > 80
           for: 30m
           labels:
             severity: warning
@@ -219,7 +220,8 @@ spec:
             description: Current growth predicts that filesystem {{ "{{ $labels.mountpoint }}" }} on {{ "{{ $labels.host }}" }} will be full within 24 hours.
 
         - alert: HostFilesystemMetricsMissing
-          expr: absent_over_time(glances_filesystem_size_bytes{host="plex",mountpoint="/"}[15m]) or absent_over_time(glances_filesystem_size_bytes{host="docker-arr",mountpoint="/rootfs"}[15m])
+          expr: absent(glances_filesystem_size_bytes{host="plex",mountpoint="/"}) or absent(glances_filesystem_size_bytes{host="docker-arr",mountpoint="/rootfs"})
+          for: 15m
           labels:
             severity: warning
             notification: telegram
@@ -276,13 +278,14 @@ spec:
             description: The offsite-pvc-monthly schedule has not completed a successful backup within the last 35 days.
 
         - alert: VeleroBackupMetricsMissing
-          expr: absent_over_time(velero_backup_last_successful_timestamp{schedule="velero-resources-daily"}[15m])
+          expr: absent(velero_backup_last_successful_timestamp{schedule="velero-resources-daily"}) or absent(velero_backup_last_successful_timestamp{schedule="velero-offsite-pvc-weekly"}) or absent(velero_backup_last_successful_timestamp{schedule="velero-offsite-pvc-monthly"})
+          for: 15m
           labels:
             severity: warning
             notification: telegram
           annotations:
             summary: Velero backup monitoring is unavailable
-            description: Prometheus has received no successful-backup timestamp for the daily Velero schedule for fifteen minutes.
+            description: Prometheus has received no successful-backup timestamp for Velero schedule {{ "{{ $labels.schedule }}" }} for fifteen minutes.
 
         - alert: ProxmoxCriticalGuestNotBackedUp
           expr: pve_not_backed_up_info{id=~"qemu/(100|200|600|601)"} * on(id) group_left(name) pve_guest_info
@@ -336,3 +339,14 @@ spec:
           annotations:
             summary: arr service is unavailable
             description: The {{ "{{ $labels.scraparr_services }}" }} instance {{ "{{ $labels.alias }}" }} has been unavailable for more than fifteen minutes.
+
+        - alert: ArrServiceMetricsMissing
+          expr: absent(scraparr_services_up{scraparr_services="sonarr",alias="main"}) or absent(scraparr_services_up{scraparr_services="sonarr",alias="4k"}) or absent(scraparr_services_up{scraparr_services="radarr",alias="main"}) or absent(scraparr_services_up{scraparr_services="radarr",alias="4k"}) or absent(scraparr_services_up{scraparr_services="prowlarr",alias="prowlarr"})
+          for: 15m
+          labels:
+            severity: warning
+            notification: telegram
+            host: docker-arr
+          annotations:
+            summary: arr service metrics are missing
+            description: Scraparr has not reported the expected {{ "{{ $labels.scraparr_services }}" }} instance {{ "{{ $labels.alias }}" }} for fifteen minutes.

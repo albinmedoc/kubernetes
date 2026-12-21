@@ -41,7 +41,7 @@ kube-prometheus-stack:
         - source_matchers:
             - alertname = "DockerArrVMDown"
           target_matchers:
-            - alertname =~ "ScraparrExporterDown|ArrStackUnavailable|ArrServiceUnavailable|HostFilesystemMetricsMissing"
+            - alertname =~ "ScraparrExporterDown|ArrStackUnavailable|ArrServiceUnavailable|ArrServiceMetricsMissing|HostFilesystemMetricsMissing"
           equal:
             - host
         - source_matchers:
@@ -50,6 +50,19 @@ kube-prometheus-stack:
             - alertname = "ArrServiceUnavailable"
           equal:
             - host
+        - source_matchers:
+            - alertname = "ProxmoxStorageAlmostFull"
+          target_matchers:
+            - alertname = "ProxmoxStorageHighUsage"
+          equal:
+            - id
+        - source_matchers:
+            - alertname = "HostFilesystemAlmostFull"
+          target_matchers:
+            - alertname = "HostFilesystemHighUsage"
+          equal:
+            - host
+            - mountpoint
       route:
         group_by:
           - alertname
@@ -136,6 +149,7 @@ kube-prometheus-stack:
 
 prometheus-blackbox-exporter:
   fullnameOverride: blackbox-exporter
+  automountServiceAccountToken: false
   config:
     modules:
       http_2xx_ipv4:
@@ -169,6 +183,9 @@ prometheus-blackbox-exporter:
 
 prometheus-json-exporter:
   fullnameOverride: glances-json-exporter
+  serviceAccount:
+    create: false
+    name: glances-json-exporter
   serviceMonitor:
     enabled: true
     defaults:
