@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: unifi-exporter
-          image: ghcr.io/unpoller/unpoller:v5.12.0
+          image: ghcr.io/unpoller/unpoller:v5.13.6
           imagePullPolicy: IfNotPresent
           env:
             - name: UP_INFLUXDB_DISABLE
