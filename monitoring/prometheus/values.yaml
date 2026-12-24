@@ -28,6 +28,41 @@ kube-prometheus-stack:
             - namespace
         - target_matchers:
             - alertname = "InfoInhibitor"
+        - source_matchers:
+            - alertname = "ProxmoxNodeDown"
+          target_matchers:
+            - alertname =~ "PlexVMDown|DockerArrVMDown|DockerArrMediaVMDown"
+        - source_matchers:
+            - alertname = "PlexVMDown"
+          target_matchers:
+            - alertname =~ "PlexUnavailable|PlexIdentityProbeFailed|PlexIdentityProbeMissing|PlexExporterDown|HostFilesystemMetricsMissing"
+          equal:
+            - host
+        - source_matchers:
+            - alertname = "DockerArrVMDown"
+          target_matchers:
+            - alertname =~ "ScraparrExporterDown|ArrStackUnavailable|ArrServiceUnavailable|ArrServiceMetricsMissing|HostFilesystemMetricsMissing"
+          equal:
+            - host
+        - source_matchers:
+            - alertname = "ArrStackUnavailable"
+          target_matchers:
+            - alertname = "ArrServiceUnavailable"
+          equal:
+            - host
+        - source_matchers:
+            - alertname = "ProxmoxStorageAlmostFull"
+          target_matchers:
+            - alertname = "ProxmoxStorageHighUsage"
+          equal:
+            - id
+        - source_matchers:
+            - alertname = "HostFilesystemAlmostFull"
+          target_matchers:
+            - alertname = "HostFilesystemHighUsage"
+          equal:
+            - host
+            - mountpoint
       route:
         group_by:
           - alertname
@@ -44,6 +79,18 @@ kube-prometheus-stack:
             matchers:
               - severity = "critical"
             repeat_interval: 1h
+          - receiver: telegram
+            matchers:
+              - severity = "warning"
+              - notification = "telegram"
+            group_wait: 5m
+            repeat_interval: 12h
+          - receiver: telegram
+            matchers:
+              - severity = "warning"
+              - alertname =~ "KubePersistentVolumeFillingUp|KubePersistentVolumeInodesFillingUp"
+            group_wait: 5m
+            repeat_interval: 12h
       receivers:
         - name: "null"
         - name: telegram
@@ -99,3 +146,115 @@ kube-prometheus-stack:
             resources:
               requests:
                 storage: 50Gi
+
+prometheus-blackbox-exporter:
+  fullnameOverride: blackbox-exporter
+  automountServiceAccountToken: false
+  config:
+    modules:
+      http_2xx_ipv4:
+        prober: http
+        timeout: 10s
+        http:
+          preferred_ip_protocol: ip4
+          follow_redirects: true
+          valid_http_versions:
+            - HTTP/1.1
+            - HTTP/2.0
+  probe:
+    enabled: true
+    defaults:
+      interval: 30s
+      scrapeTimeout: 15s
+    targets:
+      - name: plex-identity
+        url: http://192.168.86.122:32400/identity
+        module: http_2xx_ipv4
+  serviceMonitor:
+    selfMonitor:
+      enabled: true
+      interval: 30s
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
+
+prometheus-json-exporter:
+  fullnameOverride: glances-json-exporter
+  serviceAccount:
+    create: false
+    name: glances-json-exporter
+  serviceMonitor:
+    enabled: true
+    defaults:
+      interval: 60s
+      scrapeTimeout: 15s
+    targets:
+      - name: plex
+        url: http://192.168.86.122:61208/api/4/all
+        module: glances-v4-filesystems
+        additionalMetricsRelabels:
+          host: plex
+        additionalRelabels:
+          - targetLabel: host
+            replacement: plex
+          - targetLabel: target
+            replacement: plex
+      - name: docker-arr
+        url: http://192.168.86.112:61208/api/5/fs
+        module: glances-v5-filesystems
+        additionalMetricsRelabels:
+          host: docker-arr
+        additionalRelabels:
+          - targetLabel: host
+            replacement: docker-arr
+          - targetLabel: target
+            replacement: docker-arr
+  configuration:
+    structuredConfig:
+      modules:
+        glances-v4-filesystems:
+          metrics:
+            - name: glances_filesystem
+              type: object
+              help: Filesystem usage reported by the Glances v4 API.
+              path: "{ .fs[*] }"
+              labels:
+                mountpoint: "{ .mnt_point }"
+                device: "{ .device_name }"
+                fstype: "{ .fs_type }"
+              values:
+                size_bytes: "{ .size }"
+                used_bytes: "{ .used }"
+                free_bytes: "{ .free }"
+                usage_percent: "{ .percent }"
+        glances-v5-filesystems:
+          metrics:
+            - name: glances_filesystem
+              type: object
+              help: Filesystem usage reported by the Glances v5 API.
+              path: "{ .data[*] }"
+              labels:
+                mountpoint: "{ .mnt_point }"
+                device: "{ .device_name }"
+                fstype: "{ .fs_type }"
+              values:
+                size_bytes: "{ .size }"
+                used_bytes: "{ .used }"
+                free_bytes: "{ .free }"
+                usage_percent: "{ .percent }"
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    readOnlyRootFilesystem: true
+    runAsNonRoot: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 64Mi

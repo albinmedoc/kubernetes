@@ -65,6 +65,26 @@ kubeseal -f monitoring/prometheus/templates/exporters/plex-media-server-exporter
   -o yaml
 ```
 
+## Homelab alerts
+
+The Prometheus chart defines homelab-specific alerts in `prometheus/templates/homelab-critical-alerts.yaml`.
+
+The alert set covers:
+
+- Plex availability through the Plex exporter and a direct blackbox probe of `/identity`.
+- Large Plex library item-count drops, which can indicate unavailable media mounts during a scan.
+- Proxmox storage usage and 24-hour fill forecasts.
+- Plex and `docker-arr` root filesystem usage through the Glances APIs and JSON exporter.
+- Velero backup status, backup-location availability, and stale daily, weekly, or monthly schedules.
+- Proxmox backup-job coverage for TrueNAS, Plex, `docker-arr`, and `docker-arr-media`.
+- `docker-arr`, `docker-arr-media`, Scraparr, Sonarr, Radarr, and Prowlarr availability.
+
+Custom warning alerts use `notification: telegram`. This keeps the default kube-prometheus warning set quiet while still forwarding selected warnings. The built-in Kubernetes persistent-volume filling alerts are also forwarded. Critical alerts continue to use the global critical route.
+
+Bazarr is excluded from the arr availability rule because the current Scraparr target reports the configured Bazarr instances as disabled. Add it to the rule when Bazarr is intentionally restored.
+
+The direct Plex probe and Plex library-count alert do not prove that every NFS path is readable. A path-level sentinel probe requires a host-side metric or Glances folder configuration on the Plex VM.
+
 ## Upgrading
 
 Update the dependency version in the relevant `Chart.yaml`, review the upstream upgrade notes, then sync the corresponding Application.
