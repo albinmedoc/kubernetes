@@ -31,35 +31,6 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
-      initContainers:
-        - name: prepare-volumes
-          image: busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              chown 1000:1000 /server
-          securityContext:
-            runAsUser: 0
-            runAsGroup: 0
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-              add:
-                - CHOWN
-                - DAC_OVERRIDE
-                - FOWNER
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              cpu: 100m
-              memory: 64Mi
-          volumeMounts:
-            - name: server-data
-              mountPath: /server
       containers:
         - name: server
           image: itzg/minecraft-bedrock-server:2026.12.2@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
