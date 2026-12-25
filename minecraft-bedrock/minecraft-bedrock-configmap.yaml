@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: minecraft-bedrock-backup
+  namespace: minecraft-bedrock
+  labels:
+    app.kubernetes.io/name: minecraft-bedrock
+    app.kubernetes.io/component: backup
+    app.kubernetes.io/part-of: flexflix
+data:
+  config.yml: |
+    containers:
+      bedrock:
+        - name: flexflix
+          ssh: 127.0.0.1:2222
+          passwordFile: /server/.remote-console.yaml
+          worlds:
+            - /server/worlds/flexflix
+          extras:
+            - /server/behavior_packs
+            - /server/resource_packs
+    schedule:
+      daily: "03:00"
+      startupDelay: 120s
+      runInitialBackup: true
+    trim:
+      trimDays: 14
+      keepDays: 14
+      minKeep: 2

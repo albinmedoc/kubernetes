@@ -33,6 +33,8 @@ data:
         http:
           tls:
             certResolver: letsencrypt-dns
+      minecraft:
+        address: ":19132"
 
     api:
       insecure: true

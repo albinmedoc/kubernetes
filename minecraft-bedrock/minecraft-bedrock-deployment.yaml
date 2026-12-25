@@ -1,0 +1,270 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minecraft-bedrock
+  namespace: minecraft-bedrock
+  labels:
+    app.kubernetes.io/name: minecraft-bedrock
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: flexflix
+    app.kubernetes.io/managed-by: kubectl
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: minecraft-bedrock
+      app.kubernetes.io/component: server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: minecraft-bedrock
+        app.kubernetes.io/component: server
+        app.kubernetes.io/part-of: flexflix
+        app.kubernetes.io/managed-by: kubectl
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: prepare-volumes
+          image: busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              mkdir -p /backup-volume/backups /backup-volume/config
+              chown 1000:1000 \
+                /server \
+                /backup-volume \
+                /backup-volume/backups \
+                /backup-volume/config
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - CHOWN
+                - DAC_OVERRIDE
+                - FOWNER
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: server-data
+              mountPath: /server
+            - name: backups
+              mountPath: /backup-volume
+      containers:
+        - name: server
+          image: itzg/minecraft-bedrock-server:2026.12.2@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
+          imagePullPolicy: IfNotPresent
+          stdin: true
+          tty: true
+          ports:
+            - name: signaling
+              containerPort: 19132
+              protocol: TCP
+            - name: remote-console
+              containerPort: 2222
+              protocol: TCP
+          env:
+            - name: EULA
+              value: "TRUE"
+            - name: VERSION
+              value: 1.26.71.1
+            - name: HOME
+              value: /data
+            - name: SERVER_NAME
+              value: flexflix
+            - name: LEVEL_NAME
+              value: flexflix
+            - name: GAMEMODE
+              value: survival
+            - name: FORCE_GAMEMODE
+              value: "false"
+            - name: DIFFICULTY
+              value: normal
+            - name: ALLOW_CHEATS
+              value: "false"
+            - name: PVP
+              value: "true"
+            - name: MAX_PLAYERS
+              value: "20"
+            - name: ONLINE_MODE
+              value: "true"
+            - name: ALLOW_LIST
+              value: "true"
+            - name: DEFAULT_PLAYER_PERMISSION_LEVEL
+              value: member
+            - name: VIEW_DISTANCE
+              value: "16"
+            - name: TICK_DISTANCE
+              value: "8"
+            - name: PLAYER_IDLE_TIMEOUT
+              value: "30"
+            - name: TRANSPORT
+              value: nethernet
+            - name: SERVER_PORT
+              value: "19132"
+            - name: SERVER_UDP_PORTS
+              value: "<public_ipv4>:19140-19159:19140-19159"
+            - name: ENABLE_LAN_VISIBILITY
+              value: "false"
+            - name: ENABLE_SSH
+              value: "true"
+            - name: REMOTE_CONSOLE_BIND_ADDRESS
+              value: "127.0.0.1:2222"
+            - name: STOP_SERVER_ANNOUNCE_DELAY
+              value: "30"
+            - name: STOP_SERVER_ANNOUNCE
+              value: say Server shutting down in %delay% seconds
+            - name: TZ
+              value: Europe/Stockholm
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            exec:
+              command:
+                - /usr/local/bin/mc-monitor
+                - status-bedrock
+                - --host
+                - 127.0.0.1
+                - --port
+                - "19132"
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command:
+                - /usr/local/bin/mc-monitor
+                - status-bedrock
+                - --host
+                - 127.0.0.1
+                - --port
+                - "19132"
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command:
+                - /usr/local/bin/mc-monitor
+                - status-bedrock
+                - --host
+                - 127.0.0.1
+                - --port
+                - "19132"
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "1"
+              memory: 3Gi
+            limits:
+              cpu: "4"
+              memory: 6Gi
+          volumeMounts:
+            - name: server-data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+        - name: backup
+          image: kaiede/minecraft-bedrock-backup:v1.5.3@sha256:b714c9ab43eafec618c6754da62f168aac51ebf16d03a4fa05e1d400ef2085cb
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TZ
+              value: Europe/Stockholm
+            - name: UID
+              value: "1000"
+            - name: GID
+              value: "1000"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            exec:
+              command:
+                - /opt/bedrock/bedrockifier-tool
+                - healthcheck
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command:
+                - /opt/bedrock/bedrockifier-tool
+                - healthcheck
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec:
+              command:
+                - /opt/bedrock/bedrockifier-tool
+                - healthcheck
+            periodSeconds: 60
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: server-data
+              mountPath: /server
+              readOnly: true
+            - name: backups
+              mountPath: /data
+              subPath: backups
+            - name: backups
+              mountPath: /config
+              subPath: config
+            - name: backup-config
+              mountPath: /config/config.yml
+              subPath: config.yml
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: server-data
+          persistentVolumeClaim:
+            claimName: minecraft-bedrock-data
+        - name: backups
+          persistentVolumeClaim:
+            claimName: minecraft-bedrock-backups
+        - name: backup-config
+          configMap:
+            name: minecraft-bedrock-backup
+        - name: tmp
+          emptyDir: {}

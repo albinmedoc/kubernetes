@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: minecraft-bedrock
+  namespace: minecraft-bedrock
+  labels:
+    app.kubernetes.io/name: minecraft-bedrock
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: flexflix
+spec:
+  selector:
+    app.kubernetes.io/name: minecraft-bedrock
+    app.kubernetes.io/component: server
+  ports:
+    - name: signaling
+      protocol: TCP
+      port: 19132
+      targetPort: signaling
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minecraft-bedrock-loadbalancer
+  namespace: minecraft-bedrock
+  labels:
+    app.kubernetes.io/name: minecraft-bedrock
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: flexflix
+spec:
+  type: LoadBalancer
+  loadBalancerIP: 192.168.86.7
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: minecraft-bedrock
+    app.kubernetes.io/component: server
+  ports:
+    - name: signaling
+      protocol: TCP
+      port: 19132
+      targetPort: signaling
+    - name: gameplay-19140
+      protocol: UDP
+      port: 19140
+      targetPort: 19140
+    - name: gameplay-19141
+      protocol: UDP
+      port: 19141
+      targetPort: 19141
+    - name: gameplay-19142
+      protocol: UDP
+      port: 19142
+      targetPort: 19142
+    - name: gameplay-19143
+      protocol: UDP
+      port: 19143
+      targetPort: 19143
+    - name: gameplay-19144
+      protocol: UDP
+      port: 19144
+      targetPort: 19144
+    - name: gameplay-19145
+      protocol: UDP
+      port: 19145
+      targetPort: 19145
+    - name: gameplay-19146
+      protocol: UDP
+      port: 19146
+      targetPort: 19146
+    - name: gameplay-19147
+      protocol: UDP
+      port: 19147
+      targetPort: 19147
+    - name: gameplay-19148
+      protocol: UDP
+      port: 19148
+      targetPort: 19148
+    - name: gameplay-19149
+      protocol: UDP
+      port: 19149
+      targetPort: 19149
+    - name: gameplay-19150
+      protocol: UDP
+      port: 19150
+      targetPort: 19150
+    - name: gameplay-19151
+      protocol: UDP
+      port: 19151
+      targetPort: 19151
+    - name: gameplay-19152
+      protocol: UDP
+      port: 19152
+      targetPort: 19152
+    - name: gameplay-19153
+      protocol: UDP
+      port: 19153
+      targetPort: 19153
+    - name: gameplay-19154
+      protocol: UDP
+      port: 19154
+      targetPort: 19154
+    - name: gameplay-19155
+      protocol: UDP
+      port: 19155
+      targetPort: 19155
+    - name: gameplay-19156
+      protocol: UDP
+      port: 19156
+      targetPort: 19156
+    - name: gameplay-19157
+      protocol: UDP
+      port: 19157
+      targetPort: 19157
+    - name: gameplay-19158
+      protocol: UDP
+      port: 19158
+      targetPort: 19158
+    - name: gameplay-19159
+      protocol: UDP
+      port: 19159
+      targetPort: 19159
