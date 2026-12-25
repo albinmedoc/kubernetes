@@ -20,17 +20,12 @@ mc.flexflix.top -> public WAN IPv4 address
 Configure UniFi destination NAT rules:
 
 ```text
-TCP 19132       -> 192.168.86.2:19132
+TCP 19132       -> 192.168.86.7:19132
 UDP 19140-19159 -> 192.168.86.7:19140-19159
 ```
 
-TCP enters through Traefik so `mc.flexflix.top` can use a publicly trusted
-Let's Encrypt certificate for NetherNet signaling and console compatibility
-experiments. UDP gameplay goes directly to the Minecraft MetalLB service.
-
-The Minecraft LoadBalancer also exposes plaintext TCP 19132 on
-`192.168.86.7` for direct LAN diagnostics. Do not forward public TCP traffic
-to that address when TLS signaling is being tested through Traefik.
+TCP signaling and UDP gameplay go directly to the Minecraft MetalLB service.
+Traefik is intentionally not part of the connection path.
 
 ## Allowlist and operators
 

@@ -33,9 +33,6 @@ spec:
               containerPort: 443
             - name: tailscale
               containerPort: 444
-            - name: minecraft
-              containerPort: 19132
-              protocol: TCP
             - name: traefik
               containerPort: 8080
           volumeMounts:

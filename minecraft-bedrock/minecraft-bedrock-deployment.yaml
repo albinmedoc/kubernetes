@@ -7,7 +7,7 @@ metadata:
     app.kubernetes.io/name: minecraft-bedrock
     app.kubernetes.io/component: server
     app.kubernetes.io/part-of: flexflix
-    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/managed-by: argocd
 spec:
   replicas: 1
   strategy:
@@ -22,7 +22,7 @@ spec:
         app.kubernetes.io/name: minecraft-bedrock
         app.kubernetes.io/component: server
         app.kubernetes.io/part-of: flexflix
-        app.kubernetes.io/managed-by: kubectl
+        app.kubernetes.io/managed-by: argocd
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
@@ -33,7 +33,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: server
-          image: itzg/minecraft-bedrock-server:2026.12.2@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
+          image: itzg/minecraft-bedrock-server:2026.12.2
           imagePullPolicy: IfNotPresent
           stdin: true
           tty: true

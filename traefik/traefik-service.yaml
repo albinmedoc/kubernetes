@@ -18,10 +18,6 @@ spec:
   - name: websecure
     port: 443
     targetPort: websecure
-  - name: minecraft
-    protocol: TCP
-    port: 19132
-    targetPort: minecraft
   selector:
     app.kubernetes.io/name: traefik
     app.kubernetes.io/component: ingress-controller
