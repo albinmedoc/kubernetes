@@ -8,7 +8,6 @@
 - MetalLB address: `192.168.86.7`
 - Public hostname: `mc.flexflix.top`
 - World data: `minecraft-bedrock-data` on `truenas-iscsi`
-- Local backups: `minecraft-bedrock-backups` on `truenas-iscsi`
 
 ## Required external network configuration
 
@@ -49,17 +48,6 @@ kubectl -n minecraft-bedrock exec deployment/minecraft-bedrock -c server -- \
 
 Review the server logs after adding a player and confirm their XUID before
 assigning operator permissions.
-
-## Backups
-
-Bedrockifier creates an application-consistent `.mcworld` backup every day at
-03:00 Europe/Stockholm and retains 14 days. It communicates with the server
-through a loopback-only SSH remote console and performs the Bedrock save
-sequence before copying the world.
-
-The existing Velero weekly PVC schedule includes this namespace and retains
-offsite PVC backups for 56 days. The existing monthly schedule provides the
-longer retention tier.
 
 ## Console support
 

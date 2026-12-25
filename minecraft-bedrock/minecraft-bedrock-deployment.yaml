@@ -38,12 +38,7 @@ spec:
             - /bin/sh
             - -ec
             - |
-              mkdir -p /backup-volume/backups /backup-volume/config
-              chown 1000:1000 \
-                /server \
-                /backup-volume \
-                /backup-volume/backups \
-                /backup-volume/config
+              chown 1000:1000 /server
           securityContext:
             runAsUser: 0
             runAsGroup: 0
@@ -65,8 +60,6 @@ spec:
           volumeMounts:
             - name: server-data
               mountPath: /server
-            - name: backups
-              mountPath: /backup-volume
       containers:
         - name: server
           image: itzg/minecraft-bedrock-server:2026.12.2@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
@@ -76,9 +69,6 @@ spec:
           ports:
             - name: signaling
               containerPort: 19132
-              protocol: TCP
-            - name: remote-console
-              containerPort: 2222
               protocol: TCP
           env:
             - name: EULA
@@ -123,10 +113,6 @@ spec:
               value: "<public_ipv4>:19140-19159:19140-19159"
             - name: ENABLE_LAN_VISIBILITY
               value: "false"
-            - name: ENABLE_SSH
-              value: "true"
-            - name: REMOTE_CONSOLE_BIND_ADDRESS
-              value: "127.0.0.1:2222"
             - name: STOP_SERVER_ANNOUNCE_DELAY
               value: "30"
             - name: STOP_SERVER_ANNOUNCE
@@ -190,81 +176,9 @@ spec:
               mountPath: /data
             - name: tmp
               mountPath: /tmp
-        - name: backup
-          image: kaiede/minecraft-bedrock-backup:v1.5.3@sha256:b714c9ab43eafec618c6754da62f168aac51ebf16d03a4fa05e1d400ef2085cb
-          imagePullPolicy: IfNotPresent
-          env:
-            - name: TZ
-              value: Europe/Stockholm
-            - name: UID
-              value: "1000"
-            - name: GID
-              value: "1000"
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-          startupProbe:
-            exec:
-              command:
-                - /opt/bedrock/bedrockifier-tool
-                - healthcheck
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 30
-          readinessProbe:
-            exec:
-              command:
-                - /opt/bedrock/bedrockifier-tool
-                - healthcheck
-            periodSeconds: 30
-            timeoutSeconds: 5
-            failureThreshold: 3
-          livenessProbe:
-            exec:
-              command:
-                - /opt/bedrock/bedrockifier-tool
-                - healthcheck
-            periodSeconds: 60
-            timeoutSeconds: 5
-            failureThreshold: 3
-          resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: "1"
-              memory: 1Gi
-          volumeMounts:
-            - name: server-data
-              mountPath: /server
-              readOnly: true
-            - name: backups
-              mountPath: /data
-              subPath: backups
-            - name: backups
-              mountPath: /config
-              subPath: config
-            - name: backup-config
-              mountPath: /config/config.yml
-              subPath: config.yml
-              readOnly: true
-            - name: tmp
-              mountPath: /tmp
       volumes:
         - name: server-data
           persistentVolumeClaim:
             claimName: minecraft-bedrock-data
-        - name: backups
-          persistentVolumeClaim:
-            claimName: minecraft-bedrock-backups
-        - name: backup-config
-          configMap:
-            name: minecraft-bedrock-backup
         - name: tmp
           emptyDir: {}
