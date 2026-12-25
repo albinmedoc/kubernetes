@@ -6,7 +6,6 @@ metadata:
   labels:
     app.kubernetes.io/name: minecraft-bedrock
     app.kubernetes.io/component: server
-    app.kubernetes.io/part-of: flexflix
 spec:
   type: LoadBalancer
   loadBalancerIP: 192.168.86.7

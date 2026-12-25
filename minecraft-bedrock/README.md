@@ -27,6 +27,10 @@ UDP 19140-19159 -> 192.168.86.7:19140-19159
 TCP signaling and UDP gameplay go directly to the Minecraft MetalLB service.
 Traefik is intentionally not part of the connection path.
 
+`<public_ipv4>` in `SERVER_UDP_PORTS` is resolved automatically at container
+startup. Replace it only if automatic public-IP discovery is unavailable or a
+specific fixed WAN address must be advertised.
+
 ## Allowlist and operators
 
 The server intentionally starts with an empty allowlist, so no player can join

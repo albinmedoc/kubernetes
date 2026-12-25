@@ -4,5 +4,4 @@ metadata:
   name: minecraft-bedrock
   labels:
     app.kubernetes.io/name: minecraft-bedrock
-    app.kubernetes.io/part-of: flexflix
     app.kubernetes.io/managed-by: argocd

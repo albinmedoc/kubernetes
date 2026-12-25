@@ -6,7 +6,6 @@ metadata:
   labels:
     app.kubernetes.io/name: minecraft-bedrock
     app.kubernetes.io/component: server
-    app.kubernetes.io/part-of: flexflix
     app.kubernetes.io/managed-by: argocd
 spec:
   replicas: 1
@@ -21,7 +20,6 @@ spec:
       labels:
         app.kubernetes.io/name: minecraft-bedrock
         app.kubernetes.io/component: server
-        app.kubernetes.io/part-of: flexflix
         app.kubernetes.io/managed-by: argocd
     spec:
       automountServiceAccountToken: false
@@ -35,8 +33,6 @@ spec:
         - name: server
           image: itzg/minecraft-bedrock-server:2026.12.2
           imagePullPolicy: IfNotPresent
-          stdin: true
-          tty: true
           ports:
             - name: signaling
               containerPort: 19132

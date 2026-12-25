@@ -6,7 +6,6 @@ metadata:
   labels:
     app.kubernetes.io/name: minecraft-bedrock
     app.kubernetes.io/component: server
-    app.kubernetes.io/part-of: flexflix
 spec:
   accessModes:
     - ReadWriteOnce
