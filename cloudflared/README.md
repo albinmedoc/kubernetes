@@ -69,4 +69,4 @@ Keep application authentication enabled. Cloudflare Tunnel hides the origin addr
 
 ## Network boundary
 
-The cluster uses Flannel, so Kubernetes NetworkPolicy is not currently an enforcing security boundary. The dedicated Service and entrypoint prevent accidental exposure through the configured LAN and Tailscale Services, but other cluster workloads can still reach both the ClusterIP and the Traefik pod IP on port 445.
+The cluster uses Flannel, so Kubernetes NetworkPolicy is not currently an enforcing security boundary. The dedicated entrypoint and internal Service port prevent accidental exposure through the configured LAN and Tailscale Services, but other cluster workloads can still reach both the ClusterIP and the Traefik pod IP on port 445.
