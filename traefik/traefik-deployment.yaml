@@ -33,6 +33,8 @@ spec:
               containerPort: 443
             - name: tailscale
               containerPort: 444
+            - name: cloudflare
+              containerPort: 445
             - name: traefik
               containerPort: 8080
           volumeMounts:

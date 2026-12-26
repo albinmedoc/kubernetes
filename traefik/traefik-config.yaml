@@ -17,6 +17,7 @@ data:
     entryPoints:
       web:
         address: ":80"
+        asDefault: true
         http:
           redirections:
             entrypoint:
@@ -25,6 +26,7 @@ data:
               permanent: true
       websecure:
         address: ":443"
+        asDefault: true
         http:
           tls:
             certResolver: letsencrypt-dns
@@ -33,6 +35,8 @@ data:
         http:
           tls:
             certResolver: letsencrypt-dns
+      cloudflare:
+        address: ":445"
 
     api:
       insecure: true

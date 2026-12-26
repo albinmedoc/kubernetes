@@ -66,3 +66,23 @@ spec:
       name: tailscale
       port: 443
       targetPort: tailscale
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik-cloudflare
+  namespace: traefik
+  labels:
+    app.kubernetes.io/name: traefik
+    app.kubernetes.io/component: networking
+    app.kubernetes.io/part-of: traefik
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: traefik
+    app.kubernetes.io/component: ingress-controller
+  ports:
+    - protocol: TCP
+      name: cloudflare
+      port: 80
+      targetPort: cloudflare
