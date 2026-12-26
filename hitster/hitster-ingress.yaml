@@ -1,0 +1,40 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: hitster-security-headers
+  namespace: hitster
+  labels:
+    app.kubernetes.io/name: hitster
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/managed-by: argocd
+spec:
+  headers:
+    contentTypeNosniff: true
+    frameDeny: true
+    permissionsPolicy: camera=(), microphone=(), geolocation=()
+    referrerPolicy: strict-origin-when-cross-origin
+    stsSeconds: 31536000
+    stsIncludeSubdomains: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: hitster
+  namespace: hitster
+  labels:
+    app.kubernetes.io/name: hitster
+    app.kubernetes.io/component: ingress
+    app.kubernetes.io/managed-by: argocd
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`hitster.albinmedoc.se`)
+      kind: Rule
+      middlewares:
+        - name: authentik
+          namespace: authentik
+        - name: hitster-security-headers
+      services:
+        - name: hitster
+          port: 8000
