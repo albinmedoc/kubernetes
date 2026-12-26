@@ -40,6 +40,10 @@ spec:
       name: traefik
       port: 8080
       targetPort: traefik
+    - protocol: TCP
+      name: cloudflare
+      port: 80
+      targetPort: cloudflare
 ---
 apiVersion: v1
 kind: Service
