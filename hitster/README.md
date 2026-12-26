@@ -6,18 +6,14 @@ Self-hosted deployment of [Timtam/hitster](https://github.com/Timtam/hitster).
 
 - `https://hitster.albinmedoc.se`
 
-The ingress is protected by the shared Authentik forward-auth middleware. This is
-the fail-closed cluster-side guard if DNS or a Cloudflare Tunnel is pointed at the
-route before Cloudflare Access is ready.
+The ingress is attached only to Traefik's `cloudflare` entrypoint and is intended
+to be reached through Cloudflare Tunnel. Configure a published application for
+`hitster.albinmedoc.se` with the internal service URL
+`http://traefik.traefik.svc.cluster.local:80`.
 
-The intended external access path is Cloudflare Tunnel plus Cloudflare Access
-with an allowlisted email one-time PIN policy. Configure and verify that policy
-before removing the Authentik middleware. Until then, friends need an Authentik
-account as well as external reachability.
-
-The current wildcard DNS response for `*.albinmedoc.se` does not route this
-hostname to the Kubernetes ingress. DNS/Tunnel configuration is therefore a
-separate prerequisite before the endpoint becomes usable externally.
+The route does not use Authentik. Cloudflare Access can be added separately if
+an external access policy is wanted; otherwise the hostname is publicly
+reachable and Hitster's own application permissions remain the access boundary.
 
 ## Persistence
 
@@ -42,17 +38,14 @@ Do not enable debug logging because upstream debug messages can include session 
 
 ## Runtime security
 
-- The Hitster image is pinned to OCI index digest
-  `sha256:ebf171565a9e029c8ca38ce3561c3a87e827506f628de1bf356da809bb2a3bc1`.
-- The index includes `linux/amd64`, matching the current cluster nodes.
+- The Hitster image uses the versioned tag `2025.12.16-1`.
 - The Pod does not receive a Kubernetes service-account token, added Linux
   capabilities, host networking, host mounts, or privileged access.
 - The upstream s6-based image currently runs as root. Privilege escalation and
   Linux capabilities are disabled, but moving to a tested non-root derivative
   image would further reduce impact from a downloader or media-processing flaw.
 - The cluster currently uses Flannel without an enforcing NetworkPolicy engine.
-  Namespace separation is organizational, not a network security boundary; the
-  Authentik/Cloudflare front door remains required.
+  Namespace separation is organizational, not a network security boundary.
 
 ## Administrator account
 

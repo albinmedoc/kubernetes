@@ -27,13 +27,11 @@ metadata:
     app.kubernetes.io/managed-by: argocd
 spec:
   entryPoints:
-    - websecure
+    - cloudflare
   routes:
     - match: Host(`hitster.albinmedoc.se`)
       kind: Rule
       middlewares:
-        - name: authentik
-          namespace: authentik
         - name: hitster-security-headers
       services:
         - name: hitster
