@@ -7,12 +7,12 @@ Runs two `cloudflared` connectors in Kubernetes and forwards Cloudflare Tunnel t
 ```text
 Cloudflare edge
   -> cloudflared Deployment (namespace: cloudflared)
-  -> traefik-cloudflare.traefik.svc.cluster.local:80
+  -> traefik.traefik.svc.cluster.local:80
   -> Traefik entrypoint cloudflare (:445)
   -> IngressRoute using entryPoints: [cloudflare]
 ```
 
-The `cloudflare` entrypoint is not exposed by the LAN LoadBalancer or the Tailscale Service. Only the `traefik-cloudflare` ClusterIP Service selects it.
+The `cloudflare` entrypoint is exposed on port 80 of the existing internal `traefik` ClusterIP Service. It is not exposed by the LAN LoadBalancer or the Tailscale Service. Port 8080 on the same internal Service remains Traefik's dashboard/API entrypoint and must not be used as the tunnel origin.
 
 ## Tunnel configuration
 
@@ -21,7 +21,7 @@ Create a remotely managed tunnel dedicated to Kubernetes. Do not reuse the Docke
 Configure each public hostname to use this origin service:
 
 ```text
-http://traefik-cloudflare.traefik.svc.cluster.local:80
+http://traefik.traefik.svc.cluster.local:80
 ```
 
 End the tunnel ingress configuration with `http_status:404`.
