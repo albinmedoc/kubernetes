@@ -25,21 +25,6 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
-      initContainers:
-        - name: initialize-data
-          image: busybox:1.37.0
-          command:
-            - sh
-            - -c
-            - touch /data/hitster.sqlite
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-          volumeMounts:
-            - name: data
-              mountPath: /data
       containers:
         - name: hitster
           image: tonironaldbarth/hitster:2025.12.16-1
@@ -50,7 +35,7 @@ spec:
               protocol: TCP
           env:
             - name: DATABASE_URL
-              value: sqlite:///data/hitster.sqlite
+              value: sqlite:///data/hitster.sqlite?mode=rwc
             - name: DOWNLOAD_DIRECTORY
               value: /data/hits
             - name: ROCKET_ADDRESS
