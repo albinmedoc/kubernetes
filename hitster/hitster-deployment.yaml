@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: hitster
-          image: tonironaldbarth/hitster:2025.12.16-1
+          image: ghcr.io/albinmedoc/hitster:v2.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
