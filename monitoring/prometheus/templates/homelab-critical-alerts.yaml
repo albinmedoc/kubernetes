@@ -93,3 +93,260 @@ spec:
           annotations:
             summary: Proxmox storage is more than 90 percent full
             description: Proxmox storage {{ "{{ $labels.id }}" }} has remained above 90 percent usage for more than fifteen minutes.
+
+    - name: homelab-plex-media
+      rules:
+        - alert: PlexVMDown
+          expr: (pve_up{id="qemu/200"} == 0) * on(id) group_left(name) pve_guest_info{id="qemu/200"}
+          for: 2m
+          labels:
+            severity: critical
+            host: plex
+          annotations:
+            summary: Plex VM is down
+            description: The Plex VM has been reported offline by Proxmox for more than five minutes.
+
+        - alert: PlexUnavailable
+          expr: plex_up == 0
+          for: 3m
+          labels:
+            severity: critical
+            host: plex
+          annotations:
+            summary: Plex is unavailable
+            description: The Plex exporter has been unable to reach Plex for more than three minutes.
+
+        - alert: PlexIdentityProbeFailed
+          expr: probe_success{target="plex-identity"} == 0
+          for: 3m
+          labels:
+            severity: critical
+            host: plex
+          annotations:
+            summary: Plex identity endpoint is unavailable
+            description: A direct HTTP probe of the Plex identity endpoint has failed for more than three minutes.
+
+        - alert: PlexIdentityProbeMissing
+          expr: absent(probe_success{target="plex-identity"})
+          for: 10m
+          labels:
+            severity: warning
+            notification: telegram
+            host: plex
+          annotations:
+            summary: Plex identity monitoring is unavailable
+            description: Prometheus has received no Plex identity probe metrics for ten minutes.
+
+        - alert: PlexExporterDown
+          expr: up{job="plex-media-server-exporter"} == 0
+          for: 5m
+          labels:
+            severity: warning
+            notification: telegram
+            host: plex
+          annotations:
+            summary: Plex exporter is down
+            description: Prometheus has been unable to scrape the Plex exporter for more than five minutes.
+
+        - alert: PlexLibraryItemCountDropped
+          expr: plex_media_count / max_over_time(plex_media_count[24h]) < 0.75
+          for: 15m
+          labels:
+            severity: critical
+            host: plex
+          annotations:
+            summary: Plex library item count dropped sharply
+            description: Plex library {{ "{{ $labels.title }}" }} contains less than 75 percent of its maximum item count during the last 24 hours. Check media mounts before running a library scan.
+
+        - alert: DockerArrMediaVMDown
+          expr: (pve_up{id="qemu/601"} == 0) * on(id) group_left(name) pve_guest_info{id="qemu/601"}
+          for: 5m
+          labels:
+            severity: critical
+            host: docker-arr-media
+          annotations:
+            summary: Media storage VM is down
+            description: The docker-arr-media VM that supplies media storage has been reported offline for more than five minutes.
+
+    - name: homelab-storage
+      rules:
+        - alert: ProxmoxStorageHighUsage
+          expr: (pve_disk_usage_bytes{id=~"storage/.+"} / pve_disk_size_bytes{id=~"storage/.+"}) > 0.80
+          for: 30m
+          labels:
+            severity: warning
+            notification: telegram
+          annotations:
+            summary: Proxmox storage is more than 80 percent full
+            description: Proxmox storage {{ "{{ $labels.id }}" }} has remained above 80 percent usage for more than thirty minutes.
+
+        - alert: ProxmoxStorageFillingFast
+          expr: predict_linear(pve_disk_usage_bytes{id=~"storage/.+"}[6h], 24 * 60 * 60) > pve_disk_size_bytes{id=~"storage/.+"} and deriv(pve_disk_usage_bytes{id=~"storage/.+"}[6h]) > 0
+          for: 1h
+          labels:
+            severity: warning
+            notification: telegram
+          annotations:
+            summary: Proxmox storage is predicted to fill within 24 hours
+            description: Current growth predicts that Proxmox storage {{ "{{ $labels.id }}" }} will be full within 24 hours.
+
+        - alert: HostFilesystemHighUsage
+          expr: glances_filesystem_usage_percent{mountpoint=~"/|/rootfs"} > 80
+          for: 30m
+          labels:
+            severity: warning
+            notification: telegram
+          annotations:
+            summary: Host filesystem is more than 80 percent full
+            description: Filesystem {{ "{{ $labels.mountpoint }}" }} on {{ "{{ $labels.host }}" }} has remained above 80 percent usage for more than thirty minutes.
+
+        - alert: HostFilesystemAlmostFull
+          expr: glances_filesystem_usage_percent{mountpoint=~"/|/rootfs"} > 90
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: Host filesystem is more than 90 percent full
+            description: Filesystem {{ "{{ $labels.mountpoint }}" }} on {{ "{{ $labels.host }}" }} has remained above 90 percent usage for more than fifteen minutes.
+
+        - alert: HostFilesystemFillingFast
+          expr: predict_linear(glances_filesystem_free_bytes{mountpoint=~"/|/rootfs"}[6h], 24 * 60 * 60) < 0 and deriv(glances_filesystem_free_bytes{mountpoint=~"/|/rootfs"}[6h]) < 0
+          for: 1h
+          labels:
+            severity: warning
+            notification: telegram
+          annotations:
+            summary: Host filesystem is predicted to fill within 24 hours
+            description: Current growth predicts that filesystem {{ "{{ $labels.mountpoint }}" }} on {{ "{{ $labels.host }}" }} will be full within 24 hours.
+
+        - alert: HostFilesystemMetricsMissing
+          expr: absent(glances_filesystem_size_bytes{host="plex",mountpoint="/"}) or absent(glances_filesystem_size_bytes{host="docker-arr",mountpoint="/rootfs"})
+          for: 15m
+          labels:
+            severity: warning
+            notification: telegram
+          annotations:
+            summary: Host filesystem monitoring is unavailable
+            description: Prometheus has received no root filesystem metrics from {{ "{{ $labels.host }}" }} for fifteen minutes.
+
+    - name: homelab-backups
+      rules:
+        - alert: VeleroBackupLocationUnavailable
+          expr: velero_backup_location_status_gauge == 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Velero backup location is unavailable
+            description: Velero backup location {{ "{{ $labels.backup_location_name }}" }} has been unavailable for more than ten minutes.
+
+        - alert: VeleroLastBackupFailed
+          expr: velero_backup_last_status{schedule=~"velero-resources-daily|velero-offsite-pvc-weekly|velero-offsite-pvc-monthly"} != 1
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: Latest Velero backup did not succeed
+            description: The latest backup for Velero schedule {{ "{{ $labels.schedule }}" }} did not complete successfully.
+
+        - alert: VeleroDailyBackupStale
+          expr: time() - velero_backup_last_successful_timestamp{schedule="velero-resources-daily"} > 30 * 60 * 60
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: Daily Velero backup is stale
+            description: The resources-daily schedule has not completed a successful backup within the last 30 hours.
+
+        - alert: VeleroWeeklyBackupStale
+          expr: time() - velero_backup_last_successful_timestamp{schedule="velero-offsite-pvc-weekly"} > 9 * 24 * 60 * 60
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: Weekly Velero backup is stale
+            description: The offsite-pvc-weekly schedule has not completed a successful backup within the last nine days.
+
+        - alert: VeleroMonthlyBackupStale
+          expr: time() - velero_backup_last_successful_timestamp{schedule="velero-offsite-pvc-monthly"} > 35 * 24 * 60 * 60
+          for: 1h
+          labels:
+            severity: warning
+            notification: telegram
+          annotations:
+            summary: Monthly Velero backup is stale
+            description: The offsite-pvc-monthly schedule has not completed a successful backup within the last 35 days.
+
+        - alert: VeleroBackupMetricsMissing
+          expr: absent(velero_backup_last_successful_timestamp{schedule="velero-resources-daily"}) or absent(velero_backup_last_successful_timestamp{schedule="velero-offsite-pvc-weekly"}) or absent(velero_backup_last_successful_timestamp{schedule="velero-offsite-pvc-monthly"})
+          for: 15m
+          labels:
+            severity: warning
+            notification: telegram
+          annotations:
+            summary: Velero backup monitoring is unavailable
+            description: Prometheus has received no successful-backup timestamp for Velero schedule {{ "{{ $labels.schedule }}" }} for fifteen minutes.
+
+        - alert: ProxmoxCriticalGuestNotBackedUp
+          expr: pve_not_backed_up_info{id=~"qemu/(100|200|600|601)"} * on(id) group_left(name) pve_guest_info
+          for: 1h
+          labels:
+            severity: warning
+            notification: telegram
+          annotations:
+            summary: Critical Proxmox guest is not covered by a backup job
+            description: Proxmox guest {{ "{{ $labels.name }}" }} ({{ "{{ $labels.id }}" }}) is not covered by a configured Proxmox backup job.
+
+    - name: homelab-docker-arr
+      rules:
+        - alert: DockerArrVMDown
+          expr: (pve_up{id="qemu/600"} == 0) * on(id) group_left(name) pve_guest_info{id="qemu/600"}
+          for: 5m
+          labels:
+            severity: critical
+            host: docker-arr
+          annotations:
+            summary: docker-arr VM is down
+            description: The docker-arr VM has been reported offline by Proxmox for more than five minutes.
+
+        - alert: ScraparrExporterDown
+          expr: up{job="scraparr"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            host: docker-arr
+          annotations:
+            summary: arr stack monitoring is unavailable
+            description: Prometheus has been unable to scrape Scraparr on docker-arr for more than five minutes.
+
+        - alert: ArrStackUnavailable
+          expr: sum(scraparr_services_up{scraparr_services=~"sonarr|radarr|prowlarr"}) == 0
+          for: 5m
+          labels:
+            severity: critical
+            host: docker-arr
+          annotations:
+            summary: Entire arr stack is unavailable
+            description: All monitored Sonarr, Radarr and Prowlarr instances have been unavailable for more than five minutes.
+
+        - alert: ArrServiceUnavailable
+          expr: scraparr_services_up{scraparr_services=~"sonarr|radarr|prowlarr"} == 0
+          for: 15m
+          labels:
+            severity: warning
+            notification: telegram
+            host: docker-arr
+          annotations:
+            summary: arr service is unavailable
+            description: The {{ "{{ $labels.scraparr_services }}" }} instance {{ "{{ $labels.alias }}" }} has been unavailable for more than fifteen minutes.
+
+        - alert: ArrServiceMetricsMissing
+          expr: absent(scraparr_services_up{scraparr_services="sonarr",alias="main"}) or absent(scraparr_services_up{scraparr_services="sonarr",alias="4k"}) or absent(scraparr_services_up{scraparr_services="radarr",alias="main"}) or absent(scraparr_services_up{scraparr_services="radarr",alias="4k"}) or absent(scraparr_services_up{scraparr_services="prowlarr",alias="prowlarr"})
+          for: 15m
+          labels:
+            severity: warning
+            notification: telegram
+            host: docker-arr
+          annotations:
+            summary: arr service metrics are missing
+            description: Scraparr has not reported the expected {{ "{{ $labels.scraparr_services }}" }} instance {{ "{{ $labels.alias }}" }} for fifteen minutes.
