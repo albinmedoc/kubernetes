@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: server
-          image: itzg/minecraft-bedrock-server:2026.12.2
+          image: itzg/minecraft-bedrock-server:2026.12.3
           imagePullPolicy: IfNotPresent
           ports:
             - name: signaling
